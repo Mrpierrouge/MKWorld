@@ -55,8 +55,8 @@ d'affichage (thème) restent locales à chaque navigateur.
 
 - **Aléatoire** : bloc "?" animé, roue de sélection simple (circuit) et double roue (trajet
   départ → arrivée), biais circuits/connexions, confettis, popup de résultat optionnelle,
-  suppression automatique du circuit joué (avec gestion des séries SNES).
-- **Circuits** : liste des 40 circuits (30 Mario Kart World + 10 variantes SNES), recherche,
+  suppression automatique selon les pools de circuits, y compris les groupes SNES et les variantes.
+- **Circuits** : liste des 48 circuits (30 Mario Kart World + 8 variantes + 10 circuits SNES), recherche,
   activation/désactivation, trajets par circuit, barre de progression.
 - **Historique** : liste (même présentation que l'onglet Circuits) de tous les circuits/trajets
   tirés depuis l'onglet Aléatoire, du plus récent au plus ancien, avec l'avatar du 1er si un
@@ -113,7 +113,7 @@ assets/
   fonts/minecraft.ttf
 src/
   core/              utils, client REST Supabase, persistance des profils/courses, 3 systèmes d'ELO
-  data/              Données statiques : 40 circuits, graphe des trajets, avatars
+  data/              Données statiques : 48 circuits, graphe des trajets et pools, avatars
   state/             Portage des 3 ViewModels Android (Track / Score / Settings)
   ui/                Composants réutilisables : roue de sélection, confettis, dialogues,
                      avatar, podium, popup de profil, détails joueur, icônes SVG

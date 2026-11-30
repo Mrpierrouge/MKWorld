@@ -1,8 +1,6 @@
 /** Portage de ui/screens/SettingsScreen.kt. */
 
 const SNES_MAX_LABELS = { ZERO: '0', ONE: '1', TWO: '2', THREE: '3', FOUR: '4', RANDOM: 'Aléatoire' };
-const SNES_REMOVAL_LABELS = { OFF: 'Désactivé', SERIES: 'Activé', ALL_SNES: 'Toutes les SNES' };
-const SNES_REMOVAL_ORDER = ['OFF', 'SERIES', 'ALL_SNES'];
 
 const SettingsScreen = {
   render(container) {
@@ -81,16 +79,10 @@ const SettingsScreen = {
       }),
     ]));
 
-    // --- Suppression SNES en bloc ---
-    const removalIndex = SNES_REMOVAL_ORDER.indexOf(TrackState.snesRemovalMode);
+    // --- Pools de suppression ---
     container.append(h('div', { class: 'settings-section' }, [
-      h('h3', {}, 'Suppression des circuits SNES'),
-      h('p', { class: 'settings-desc' }, "Désactivé : seul le circuit tiré est retiré. Activé : tirer un circuit SNES retire aussi ses variantes, sans toucher aux autres circuits SNES. Toutes les SNES : tirer une map SNES supprime toutes les autres maps SNES du tirage."),
-      h('input', {
-        class: 'mk-slider', type: 'range', min: 0, max: 2, step: 1, value: removalIndex,
-        oninput: (e) => { TrackState.updateSnesRemovalMode(SNES_REMOVAL_ORDER[Number(e.target.value)]); rerender(); },
-      }),
-      h('div', { style: { textAlign: 'center', fontWeight: 'bold' } }, SNES_REMOVAL_LABELS[TrackState.snesRemovalMode]),
+      h('h3', {}, 'Pools de suppression'),
+      h('p', { class: 'settings-desc' }, 'Après un tirage, tous les circuits de ses pools sont retirés : les SNES partagent un pool, Circuit Mario partage aussi un pool avec les trois Circuit Mario SNES, et Alpes DK, Désert du Soleil, Plage Koopa et Stade Wario partagent chacun un pool avec leur version 2. Les autres circuits restent seuls dans leur pool.'),
     ]));
 
     container.append(h('div', { class: 'settings-footer' }, 'Version 1.0 - Mario Kart World App - web'));

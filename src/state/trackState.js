@@ -34,7 +34,6 @@ const TrackState = {
   racesInCoupe: 0,
   snesDrawnInCoupe: 0,
   maxSnesPerCoupe: SnesMaxPerCoupe.ONE,
-  snesRemovalMode: SnesRemovalMode.ALL_SNES,
   phase: Phase.SELECTION_CUBE,
   includeRoutes: false,
   destinationItems: [], // tableau d'ids, candidats pour la 2e roue
@@ -93,9 +92,9 @@ const TrackState = {
     else this.selectedConnections.add(key);
   },
 
-  /** Retire du pool le circuit joué, selon le mode de suppression SNES courant. */
-  removeSeriesFromPool(combo) {
-    const members = new Set(removalTargets(combo.start, this.snesRemovalMode));
+  /** Retire le circuit joué et les autres circuits de ses pools. */
+  removePoolsFromPool(combo) {
+    const members = new Set(removalTargets(combo.start));
     for (const id of Array.from(this.selectedTracks)) {
       if (members.has(id)) this.selectedTracks.delete(id);
     }
@@ -116,7 +115,7 @@ const TrackState = {
       if (combo.type === 'CONNECTION') {
         this.selectedConnections.delete(connKey(combo.start, combo.end));
       } else {
-        this.removeSeriesFromPool(combo);
+        this.removePoolsFromPool(combo);
       }
       rerender();
     }, 3000);
@@ -219,10 +218,7 @@ const TrackState = {
     if (combo.type === 'CONNECTION') {
       this.selectedConnections.delete(connKey(combo.start, combo.end));
     } else {
-      this.selectedTracks.delete(combo.start);
-      for (const key of Array.from(this.selectedConnections)) {
-        if (key.startsWith(combo.start + '=>')) this.selectedConnections.delete(key);
-      }
+      this.removePoolsFromPool(combo);
     }
   },
 
@@ -237,8 +233,5 @@ const TrackState = {
   },
   updateMaxSnesPerCoupe(value) {
     this.maxSnesPerCoupe = value;
-  },
-  updateSnesRemovalMode(value) {
-    this.snesRemovalMode = value;
   },
 };

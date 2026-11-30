@@ -17,7 +17,7 @@ const TrackSeries = Object.freeze({
 
 const IMG = 'assets/img/';
 
-// 30 circuits Mario Kart World + 10 variantes SNES (toutes STANDALONE sauf les 10 dernières)
+// 30 circuits Mario Kart World, 8 variantes et 10 circuits SNES
 const TRACKS = [
   { id: 'CIRCUIT_MARIO_BROS', name: 'Circuit Mario Bros.', img: IMG + 'circuit_mario_bros.png', large: IMG + 'large_circuit_mario_bros.png' },
   { id: 'TROPHEOPOLIS', name: 'Trophéopolis', img: IMG + 'tropheopolis.png', large: IMG + 'large_tropheopolis.png' },
@@ -50,6 +50,15 @@ const TRACKS = [
   { id: 'STADE_PEACH', name: 'Stade Peach', img: IMG + 'stade_peach.png', large: IMG + 'large_stade_peach.png' },
   { id: 'ROUTE_ARC_EN_CIEL', name: 'Route Arc-en-ciel', img: IMG + 'route_arcenciel.png', large: IMG + 'large_route_arcenciel.png' },
 
+  { id: 'ALPES_DK_2', name: 'Alpes DK 2', img: IMG + 'large_alpes_dk_2.jpg', large: IMG + 'large_alpes_dk_2.jpg' },
+  { id: 'BATEAU_VOLANT_2', name: 'Bateau Volant 2', img: IMG + 'large_bateau_volant_2.jpg', large: IMG + 'large_bateau_volant_2.jpg' },
+  { id: 'CIRCUIT_MARIO_BROS_2', name: 'Circuit Mario Bros. 2', img: IMG + 'large_circuit_mario_bros_2.jpg', large: IMG + 'large_circuit_mario_bros_2.jpg' },
+  { id: 'CITE_FLEUR_SEL_2', name: 'Cité Fleur-de-sel 2', img: IMG + 'large_cite_fleur_sel_2.jpg', large: IMG + 'large_cite_fleur_sel_2.jpg' },
+  { id: 'DESERT_SOLEIL_2', name: 'Désert du Soleil 2', img: IMG + 'large_desert_du_soleil_2.jpg', large: IMG + 'large_desert_du_soleil_2.jpg' },
+  { id: 'PLAGE_KOOPA_2', name: 'Plage Koopa 2', img: IMG + 'large_plage_koopa_2.jpg', large: IMG + 'large_plage_koopa_2.jpg' },
+  { id: 'SOUK_MASKASS_2', name: 'Souk Maskass 2', img: IMG + 'large_souk_maskass_2.jpg', large: IMG + 'large_souk_maskass_2.jpg' },
+  { id: 'STADE_WARIO_2', name: 'Stade Wario 2', img: IMG + 'large_stade_wario_2.jpg', large: IMG + 'large_stade_wario_2.jpg' },
+
   { id: 'SNES_MARIO_CIRCUIT_1', name: 'Circuit Mario 1 (SNES)', img: IMG + 'snes_mario_circuit_1.png', large: IMG + 'snes_mario_circuit_1.png', series: TrackSeries.SNES_MARIO_CIRCUIT },
   { id: 'SNES_MARIO_CIRCUIT_2', name: 'Circuit Mario 2 (SNES)', img: IMG + 'snes_mario_circuit_2.png', large: IMG + 'snes_mario_circuit_2.png', series: TrackSeries.SNES_MARIO_CIRCUIT },
   { id: 'SNES_MARIO_CIRCUIT_3', name: 'Circuit Mario 3 (SNES)', img: IMG + 'snes_mario_circuit_3.png', large: IMG + 'snes_mario_circuit_3.png', series: TrackSeries.SNES_MARIO_CIRCUIT },
@@ -63,6 +72,20 @@ const TRACKS = [
 ].map((t) => ({ series: TrackSeries.STANDALONE, ...t }));
 
 const TRACKS_BY_ID = new Map(TRACKS.map((t) => [t.id, t]));
+
+const TRACK_POOLS = [
+  [
+    'SNES_MARIO_CIRCUIT_1', 'SNES_MARIO_CIRCUIT_2', 'SNES_MARIO_CIRCUIT_3',
+    'SNES_GHOST_VALLEY_1', 'SNES_GHOST_VALLEY_2', 'SNES_GHOST_VALLEY_3',
+    'SNES_CHOCO_ISLAND_1', 'SNES_CHOCO_ISLAND_2', 'SNES_VANILLA_LAKE_1',
+    'SNES_KOOPA_BEACH_1',
+  ],
+  ['CIRCUIT_MARIO', 'SNES_MARIO_CIRCUIT_1', 'SNES_MARIO_CIRCUIT_2', 'SNES_MARIO_CIRCUIT_3'],
+  ['ALPES_DK', 'ALPES_DK_2'],
+  ['DESERT_SOLEIL', 'DESERT_SOLEIL_2'],
+  ['PLAGE_KOOPA', 'PLAGE_KOOPA_2'],
+  ['STADE_WARIO', 'STADE_WARIO_2'],
+];
 
 /** Graphe dirigé des trajets (A -> [destinations possibles]). Portage fidèle de TrackRepository.connections. */
 const CONNECTIONS = {
@@ -108,23 +131,18 @@ function getConnectionsForTrack(trackId) {
   return CONNECTIONS[trackId] || [];
 }
 
-/** Tous les circuits de la même série (STANDALONE = seul dans sa série). */
-function seriesMembers(trackId) {
-  const track = TRACKS_BY_ID.get(trackId);
-  if (!track || track.series === TrackSeries.STANDALONE) return [trackId];
-  return TRACKS.filter((t) => t.series === track.series).map((t) => t.id);
-}
-
 function isSnes(trackId) {
   const track = TRACKS_BY_ID.get(trackId);
   return !!track && track.series !== TrackSeries.STANDALONE;
 }
 
-const SnesRemovalMode = Object.freeze({ OFF: 'OFF', SERIES: 'SERIES', ALL_SNES: 'ALL_SNES' });
-
-/** Circuits à retirer du pool après avoir joué trackId, selon le mode de suppression SNES. */
-function removalTargets(trackId, mode) {
-  if (!isSnes(trackId) || mode === SnesRemovalMode.OFF) return [trackId];
-  if (mode === SnesRemovalMode.SERIES) return seriesMembers(trackId);
-  return TRACKS.filter((t) => isSnes(t.id)).map((t) => t.id);
+/** Retire le circuit et tous les membres des pools qui le contiennent (les pools peuvent se chevaucher). */
+function removalTargets(trackId) {
+  const targets = new Set([trackId]);
+  for (const pool of TRACK_POOLS) {
+    if (pool.includes(trackId)) {
+      for (const member of pool) targets.add(member);
+    }
+  }
+  return Array.from(targets);
 }
